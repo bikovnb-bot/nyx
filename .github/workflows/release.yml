@@ -12,7 +12,7 @@ env:
   SINGBOX_VERSION: "1.14.3"
   # The Xray core Nyx can use next to sing-box; pinned like sing-box and checked
   # against the SHA-256 that Xray publishes beside the archive.
-  XRAY_VERSION: "26.10.10"
+  XRAY_VERSION: "26.12.22"
 
 jobs:
   build:

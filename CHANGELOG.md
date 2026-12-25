@@ -4,6 +4,13 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Android 0.2.6
+
+- **Добавлено ядро Xray `26.12.22` (`libxray.so`):** полноценная поддержка **`VLESS + XHTTP`** и **`VLESS + Reality`**
+  (работают через Xray поверх `sing-box` TUN, без петли маршрутизации).
+- Тег `XHTTP` в списке серверов.
+- Размер APK уменьшен с 60.6 МБ до 34.5 МБ за счёт сжатия нативных библиотек (`extractNativeLibs`).
+
 ## Windows 0.8.5
 
 - **Исправлено подключение Xray 26.12.22 (XHTTP / Reality):** конфиг VLESS outbound переведён с удалённого

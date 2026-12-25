@@ -66,6 +66,8 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
     static volatile String state = "stopped"; // stopped | starting | started | stopping | error
     static volatile String lastError = "";
     static volatile String pendingConfig = null;
+    static volatile String pendingXrayConfig = null;
+    static volatile int pendingXrayPort = 0;
     static volatile String pendingName = "Nyx";
     /** Per-app routing for the next start: only these apps use the VPN, or all but these. */
     static volatile List<String> pendingInclude = new ArrayList<>();
@@ -74,6 +76,8 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
     private static boolean libboxReady = false;
 
     private CommandServer commandServer;
+    private java.lang.Process xrayProcess;
+    private File xrayConfigFile;
     private ParcelFileDescriptor tun;
     private ConnectivityManager connectivity;
     private InterfaceUpdateListener interfaceListener;
@@ -105,6 +109,10 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
         try {
             org.json.JSONObject o = new org.json.JSONObject();
             o.put("config", config);
+            if (pendingXrayConfig != null && !pendingXrayConfig.isEmpty()) {
+                o.put("xrayConfig", pendingXrayConfig);
+                o.put("xrayPort", pendingXrayPort);
+            }
             o.put("name", pendingName);
             o.put("include", new org.json.JSONArray(pendingInclude == null ? new ArrayList<String>() : pendingInclude));
             o.put("exclude", new org.json.JSONArray(pendingExclude == null ? new ArrayList<String>() : pendingExclude));
@@ -131,6 +139,8 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
             in.close();
             org.json.JSONObject o = new org.json.JSONObject(new String(buf, "UTF-8"));
             pendingName = o.optString("name", "Nyx");
+            pendingXrayConfig = o.has("xrayConfig") ? o.optString("xrayConfig", null) : null;
+            pendingXrayPort = o.optInt("xrayPort", 0);
             pendingInclude = jsonList(o.optJSONArray("include"));
             pendingExclude = jsonList(o.optJSONArray("exclude"));
             return o.getString("config");
@@ -161,12 +171,24 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
             return START_NOT_STICKY;
         }
         String config = pendingConfig;
+        String xrayCfg = pendingXrayConfig;
+        int xrayPort = pendingXrayPort;
         pendingConfig = null;
+        pendingXrayConfig = null;
+        pendingXrayPort = 0;
         if (config != null) {
+            pendingXrayConfig = xrayCfg;
+            pendingXrayPort = xrayPort;
             saveSession(config);
+            pendingXrayConfig = null;
+            pendingXrayPort = 0;
         } else if (!"starting".equals(state) && !"started".equals(state)) {
             // restarted by the system after the process was killed: resume the saved session
             config = loadSession();
+            xrayCfg = pendingXrayConfig;
+            xrayPort = pendingXrayPort;
+            pendingXrayConfig = null;
+            pendingXrayPort = 0;
             if (config == null) {
                 stopSelf();
                 return START_NOT_STICKY;
@@ -174,15 +196,90 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
         }
         showNotification("Подключение…");
         final String toStart = config;
-        if (toStart != null) new Thread(() -> startVpn(toStart), "nyx-start").start();
+        final String toStartXray = xrayCfg;
+        final int toStartXrayPort = xrayPort;
+        if (toStart != null) new Thread(() -> startVpn(toStart, toStartXray, toStartXrayPort), "nyx-start").start();
         return START_STICKY;
     }
 
     // ------------------------------------------------------------------ lifecycle
 
-    private synchronized void startVpn(String config) {
+    private void startXray(String xrayConfig, int xrayPort) throws Exception {
+        File bin = new File(getApplicationInfo().nativeLibraryDir, "libxray.so");
+        if (!bin.exists()) {
+            throw new IllegalStateException("Xray binary not found: " + bin.getAbsolutePath());
+        }
+        if (!bin.canExecute()) {
+            //noinspection ResultOfMethodCallIgnored
+            bin.setExecutable(true);
+        }
+        xrayConfigFile = new File(getCacheDir(), "xray-config.json");
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(xrayConfigFile)) {
+            out.write(xrayConfig.getBytes("UTF-8"));
+        }
+        ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath(), "run", "-c", xrayConfigFile.getAbsolutePath());
+        pb.redirectErrorStream(true);
+        xrayProcess = pb.start();
+        final java.lang.Process proc = xrayProcess;
+        final StringBuilder tail = new StringBuilder();
+        new Thread(() -> {
+            try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(proc.getInputStream(), "UTF-8"))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    Log.w(TAG, "[xray] " + line);
+                    synchronized (tail) {
+                        if (tail.length() > 1500) tail.delete(0, tail.length() - 1000);
+                        tail.append(line).append('\n');
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }, "nyx-xray-log").start();
+
+        long deadline = System.currentTimeMillis() + 8000;
+        while (System.currentTimeMillis() < deadline) {
+            if (!proc.isAlive()) {
+                String err;
+                synchronized (tail) { err = tail.toString().trim(); }
+                throw new IllegalStateException("Xray exited (" + proc.exitValue() + "): " + err);
+            }
+            if (xrayPort > 0) {
+                try (java.net.Socket s = new java.net.Socket()) {
+                    s.connect(new InetSocketAddress("127.0.0.1", xrayPort), 200);
+                    Log.i(TAG, "Xray listening on 127.0.0.1:" + xrayPort);
+                    return;
+                } catch (Throwable ignored) {}
+            } else {
+                Thread.sleep(200);
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new IllegalStateException("Xray did not open port " + xrayPort);
+    }
+
+    private void stopXray() {
+        java.lang.Process p = xrayProcess;
+        xrayProcess = null;
+        if (p != null) {
+            try { p.destroy(); } catch (Throwable ignored) {}
+            try {
+                if (!p.waitFor(1000, java.util.concurrent.TimeUnit.MILLISECONDS)) p.destroyForcibly();
+            } catch (Throwable ignored) {}
+        }
+        File f = xrayConfigFile;
+        xrayConfigFile = null;
+        if (f != null) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+    }
+
+    private synchronized void startVpn(String config, String xrayConfig, int xrayPort) {
         setState("starting", null);
         try {
+            if (xrayConfig != null && !xrayConfig.isEmpty()) {
+                startXray(xrayConfig, xrayPort);
+            }
             if (!libboxReady) {
                 File base = getFilesDir();
                 File work = getExternalFilesDir(null);
@@ -261,6 +358,7 @@ public class NyxVpnService extends VpnService implements PlatformInterface, Comm
         } catch (Throwable ignored) {
         }
         stopNetworkMonitor();
+        stopXray();
     }
 
     @Override

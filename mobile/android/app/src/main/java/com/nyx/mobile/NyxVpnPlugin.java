@@ -51,6 +51,8 @@ public class NyxVpnPlugin extends Plugin {
             return;
         }
         NyxVpnService.pendingConfig = config;
+        NyxVpnService.pendingXrayConfig = call.getString("xrayConfig");
+        NyxVpnService.pendingXrayPort = call.getInt("xrayPort", 0);
         String name = call.getString("name");
         NyxVpnService.pendingName = name == null ? "Nyx" : name;
         NyxVpnService.pendingInclude = toList(call.getArray("includePackages"));
@@ -70,6 +72,8 @@ public class NyxVpnPlugin extends Plugin {
             launch(call);
         } else {
             NyxVpnService.pendingConfig = null;
+            NyxVpnService.pendingXrayConfig = null;
+            NyxVpnService.pendingXrayPort = 0;
             call.reject("vpn permission denied");
         }
     }
@@ -89,6 +93,18 @@ public class NyxVpnPlugin extends Plugin {
             if (!s.isEmpty()) out.add(s);
         }
         return out;
+    }
+
+    /** Returns an unused loopback TCP port for the optional Xray core. */
+    @PluginMethod
+    public void freePort(PluginCall call) {
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
+            JSObject res = new JSObject();
+            res.put("port", s.getLocalPort());
+            call.resolve(res);
+        } catch (Exception e) {
+            call.reject("freePort: " + e.getMessage());
+        }
     }
 
     /** Copies the routing lists shipped with the app to a folder the core can read. */

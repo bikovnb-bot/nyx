@@ -213,6 +213,7 @@
     try {
       const p = core.parseLink(link);
       if (p.protocol === "hysteria2") return ["HY2", ""];
+      if (p.type === "xhttp") return ["XHTTP", "reality"];
       return p.security === "reality" ? ["REALITY", "reality"] : p.security === "tls" ? ["TLS", ""] : [p.type.toUpperCase(), ""];
     } catch (e) { return ["?", ""]; }
   }
@@ -330,10 +331,22 @@
       let rulesDir;
       if (s.routing.directRu || s.routing.blockAds) rulesDir = (await vpn.prepareRules()).dir;
       const serverIp = await resolveServerIp(profile.link);
-      const { config } = core.buildMobileConfig(profile.link, { dns: s.dns, routing: s.routing, fragment: s.fragment, rulesDir, serverIp });
+      const parsedProfile = core.parseLink(profile.link);
+      const choice = core.chooseCore(parsedProfile, "auto", { xrayAvailable: true });
+      let xray;
+      if (choice.core === "xray" && vpn.freePort) {
+        const { port } = await vpn.freePort();
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const pass = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+        xray = { port, auth: { user: "nyx", pass } };
+      }
+      const { config, xrayConfig } = core.buildMobileConfig(profile.link, { dns: s.dns, routing: s.routing, fragment: s.fragment, rulesDir, serverIp, xray });
       renderState("starting");
       await vpn.start({
         config: JSON.stringify(config),
+        xrayConfig: xrayConfig ? JSON.stringify(xrayConfig) : null,
+        xrayPort: xray ? xray.port : 0,
         name: profile.name,
         includePackages: s.apps.mode === "include" ? s.apps.include : [],
         excludePackages: s.apps.mode === "exclude" ? s.apps.exclude : [],

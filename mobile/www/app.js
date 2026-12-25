@@ -340,7 +340,14 @@
       if (s.routing.directRu || s.routing.blockAds) rulesDir = (await vpn.prepareRules()).dir;
       const serverIp = await resolveServerIp(profile.link);
       const parsedProfile = core.parseLink(profile.link);
-      const choice = core.chooseCore(parsedProfile, "auto", { xrayAvailable: true });
+      let xrayAvailable = false;
+      if (vpn.hasXray) {
+        try { xrayAvailable = !!(await vpn.hasXray()).hasXray; } catch (e) {}
+      }
+      const choice = core.chooseCore(parsedProfile, "auto", { xrayAvailable });
+      if (choice.core === null) {
+        throw new Error("XHTTP не поддерживается на 32-битном Android TV — выберите профиль Hysteria2 (HY2).");
+      }
       let xray;
       if (choice.core === "xray" && vpn.freePort) {
         const { port } = await vpn.freePort();

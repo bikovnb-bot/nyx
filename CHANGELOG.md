@@ -4,6 +4,13 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Android 0.4.1 (Android + Android TV)
+
+- **Исправлена совместимость с Android TV (Xiaomi Mi Box S 3rd Gen / MDZ-32-AA):**
+  - Добавлена поддержка 32-битной архитектуры **`armeabi-v7a`** (наряду с `arm64-v8a`) — раньше APK ставился только на 64-битные системы.
+  - Помечены `<uses-feature android:name="android.hardware.camera" android:required="false" />` и `camera.autofocus` (`required="false"`), чтобы Google TV не отклонял установку из-за отсутствия камеры.
+  - Добавлена проверка `hasXray()`: на 64-битных устройствах работают `XHTTP` и `Reality` через `Xray`, на 32-битных ТВ-приставках используется `sing-box` (**Hysteria2 / `hy2://`** и др.).
+
 ## Android 0.4.0 (Android + Android TV)
 
 - **Полная поддержка Android TV** (включая **Xiaomi Mi Box S 3rd Gen / MDZ-32-AA**, `arm64-v8a`):

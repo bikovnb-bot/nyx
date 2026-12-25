@@ -377,6 +377,15 @@ public class NyxVpnPlugin extends Plugin {
         call.resolve(res);
     }
 
+    /** Returns whether the bundled Xray binary exists for this device ABI (arm64-v8a). */
+    @PluginMethod
+    public void hasXray(PluginCall call) {
+        java.io.File bin = new java.io.File(getContext().getApplicationInfo().nativeLibraryDir, "libxray.so");
+        JSObject res = new JSObject();
+        res.put("hasXray", bin.exists());
+        call.resolve(res);
+    }
+
     private void closeTvServer() {
         tvServerRunning = false;
         java.net.ServerSocket s = tvServer;

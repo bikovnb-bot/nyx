@@ -27,16 +27,19 @@ export function decodeSubscriptionBody(text) {
 // Identity of a server entry, ignoring the query string and remark so that a
 // renamed or re-parametrized link still counts as the same server.
 export function linkKey(link) {
-  const m = /^vless:\/\/([^@]+)@([^?#]+)/i.exec(link);
-  return m ? `${m[1]}@${m[2]}`.toLowerCase() : link;
+  const m = /^(vless|hy2|hysteria2):\/\/([^@]+)@([^?#]+)/i.exec(link);
+  if (!m) return link;
+  const proto = m[1].toLowerCase() === "hysteria2" ? "hy2" : m[1].toLowerCase();
+  const hostPort = m[3].replace(/\/+$/, "");
+  return `${proto}:${m[2]}@${hostPort}`.toLowerCase();
 }
 
 export function nameFromLink(link) {
   return fragmentOf(link).trim() || hostOf(link) || link;
 }
 
-// Only vless:// links are usable; anything else (vmess, trojan, ss, ...) is
-// counted so the user can be told why a subscription "has more servers".
+// vless://, hy2://, and hysteria2:// links are usable; anything else (vmess,
+// trojan, ss, ...) is counted so the user can be told why a subscription "has more servers".
 export function parseSubscription(text) {
   const lines = decodeSubscriptionBody(text)
     .split(/\r?\n/)
@@ -46,7 +49,7 @@ export function parseSubscription(text) {
   const seen = new Set();
   let skipped = 0;
   for (const line of lines) {
-    if (/^vless:\/\//i.test(line)) {
+    if (/^(vless|hy2|hysteria2):\/\//i.test(line)) {
       const key = linkKey(line);
       if (!seen.has(key)) {
         seen.add(key);

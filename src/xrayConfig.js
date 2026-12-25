@@ -17,6 +17,9 @@ export function normalizeCore(value) {
 // at all (XHTTP without an Xray binary); `note` says why a choice was overridden.
 export function chooseCore(profile, preference, { xrayAvailable = true } = {}) {
   const pref = normalizeCore(preference);
+  if (profile.protocol === "hysteria2") {
+    return { core: "singbox", note: pref === "xray" ? "hy2-needs-singbox" : null };
+  }
   const needsXray = profile.type === "xhttp";
   if (needsXray) {
     return xrayAvailable

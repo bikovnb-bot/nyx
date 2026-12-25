@@ -20,7 +20,7 @@ export function detectAddInput(text) {
     } catch {}
     return { kind: "unknown" };
   }
-  const links = lines.filter((l) => /^vless:\/\//i.test(l));
+  const links = lines.filter((l) => /^(vless|hy2|hysteria2):\/\//i.test(l));
   if (links.length && links.length === lines.length) return { kind: "servers", links };
   return { kind: "unknown" };
 }

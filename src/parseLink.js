@@ -1,3 +1,61 @@
+export function isSupportedLink(link) {
+  return /^(vless|hy2|hysteria2):\/\//i.test(String(link || "").trim());
+}
+
+export function parseLink(link) {
+  const s = String(link || "").trim();
+  if (/^(hy2|hysteria2):\/\//i.test(s)) return parseHysteria2Link(s);
+  return parseVlessLink(s);
+}
+
+export function parseHysteria2Link(link) {
+  const m = /^(hy2|hysteria2):\/\//i.exec(link);
+  if (!m) {
+    throw new Error("Only hy2:// or hysteria2:// links are supported");
+  }
+  const withoutScheme = link.slice(m[0].length);
+  const [authAndHost, fragment = ""] = splitOnce(withoutScheme, "#");
+  const [auth, hostPart] = splitOnce(authAndHost, "@");
+  if (!auth || !hostPart) {
+    throw new Error("Malformed hy2 link: missing password or host");
+  }
+
+  const [hostAndPortRaw, query = ""] = splitOnce(hostPart, "?");
+  const hostAndPort = hostAndPortRaw.replace(/\/+$/, "");
+  const [host, portStr] = hostAndPort.includes(":") && !hostAndPort.endsWith("]")
+    ? splitLastColon(hostAndPort)
+    : [hostAndPort, "443"];
+  const port = Number(portStr);
+  if (!host || !Number.isFinite(port) || port <= 0) {
+    throw new Error("Malformed hy2 link: invalid host or port");
+  }
+
+  const params = new URLSearchParams(query);
+  const sni = params.get("sni") || "";
+  const obfs = params.get("obfs") || "";
+  const obfsPassword = params.get("obfs-password") || "";
+  if (obfs && obfs !== "salamander") {
+    throw new Error(`Unsupported hy2 obfs: ${obfs}`);
+  }
+
+  return {
+    protocol: "hysteria2",
+    password: decodeURIComponent(auth),
+    host,
+    port,
+    name: decodeURIComponent(fragment) || host,
+    type: "hysteria2",
+    security: "tls",
+    sni,
+    fingerprint: "",
+    allowInsecure: params.get("insecure") === "1" || params.get("allowInsecure") === "1",
+    obfs,
+    obfsPassword: obfsPassword ? decodeURIComponent(obfsPassword) : "",
+    upMbps: Number(params.get("upmbps")) || 0,
+    downMbps: Number(params.get("downmbps")) || 0,
+  };
+}
+
 export function parseVlessLink(link) {
   if (!link.startsWith("vless://")) {
     throw new Error("Only vless:// links are supported");
@@ -33,6 +91,7 @@ export function parseVlessLink(link) {
   }
 
   return {
+    protocol: "vless",
     uuid,
     host,
     port,

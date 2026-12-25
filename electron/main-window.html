@@ -2368,9 +2368,11 @@
 
     function parseLinkDetails(link) {
       try {
+        const isHy2 = /^(hy2|hysteria2):\/\//i.test(link);
         const afterAt = link.split("@")[1] || "";
-        const hostPort = afterAt.split("?")[0] || link;
-        const host = hostPort.split(":")[0];
+        const hostPort = afterAt.split(/[?#]/)[0] || link;
+        const host = hostPort.replace(/:\d+$/, "");
+        if (isHy2) return { hostPort, host, security: "HY2", transport: "QUIC" };
         const security = (/security=([a-z0-9_-]+)/i.exec(link)?.[1] || "none").toUpperCase();
         const transport = (/type=([a-z0-9_-]+)/i.exec(link)?.[1] || "tcp").toUpperCase();
         return { hostPort, host, security, transport };
@@ -2833,12 +2835,16 @@
     });
 
     // Profile Modal
-    // What was pasted: one https:// address is a subscription, vless:// lines are servers.
+    function isSupportedServerLink(s) {
+      return /^(vless|hy2|hysteria2):\/\//i.test(String(s || "").trim());
+    }
+
+    // What was pasted: one https:// address is a subscription, vless:// / hy2:// lines are servers.
     function detectAddInput(text) {
       const parts = String(text || "").trim().split(/\s+/).filter(Boolean);
       if (!parts.length) return { kind: "unknown" };
       if (parts.length === 1 && /^https?:\/\/[^/\s]+/i.test(parts[0])) return { kind: "subscription", url: parts[0] };
-      if (parts.every((x) => /^vless:\/\//i.test(x))) return { kind: "servers", links: parts };
+      if (parts.every(isSupportedServerLink)) return { kind: "servers", links: parts };
       return { kind: "unknown" };
     }
     function updateAddHint() {
@@ -2898,7 +2904,7 @@
       const raw = $("profileLinkInput").value.trim();
       const typedName = $("profileNameInput").value.trim();
       if (editingProfileId) {
-        if (!raw.startsWith("vless://")) { toast("Ссылка должна начинаться с vless://", "error"); return; }
+        if (!isSupportedServerLink(raw)) { toast("Ссылка должна начинаться с vless:// или hy2://", "error"); return; }
         await window.vlessvpn.editProfile(editingProfileId, typedName || "Домашний", raw);
         toast("Профиль обновлен", "success");
         $("profileModal").classList.remove("open");
@@ -3502,7 +3508,7 @@
       try {
         const text = await decodeQrFromBlob(blob);
         if (!text) return toast("QR-код на картинке не найден", "error");
-        if (!text.startsWith("vless://")) return toast("В QR-коде не ссылка vless://", "error");
+        if (!isSupportedServerLink(text)) return toast("В QR-коде не ссылка vless:// или hy2://", "error");
         openAddWithLink(text);
         toast("QR-код распознан", "success");
       } catch {
@@ -3528,10 +3534,10 @@
         return;
       }
       const text = (e.clipboardData || window.clipboardData)?.getData("text")?.trim();
-      if (text && text.startsWith("vless://")) {
+      if (text && isSupportedServerLink(text)) {
         e.preventDefault();
         openAddWithLink(text);
-        toast("Распознана ссылка vless://", "success");
+        toast("Распознана ссылка сервера", "success");
       }
     });
 

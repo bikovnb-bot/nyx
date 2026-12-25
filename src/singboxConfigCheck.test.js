@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSingBoxConfig } from "./configBuilder.js";
-import { parseVlessLink } from "./parseLink.js";
+import { parseLink } from "./parseLink.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bin = path.join(root, "vendor", process.platform === "win32" ? "sing-box.exe" : "sing-box");
@@ -34,6 +34,7 @@ const links = {
   ip: "vless://11111111-1111-1111-1111-111111111111@203.0.113.5:443?type=ws&security=tls&path=%2Fs&sni=example.com#ip",
   name: "vless://11111111-1111-1111-1111-111111111111@cloud.example.com:443?type=ws&security=tls&path=%2Fs#name",
   reality: "vless://11111111-1111-1111-1111-111111111111@203.0.113.5:443?type=tcp&security=reality&pbk=mhPpkjhAi2d5SGPiQFkYtBYYCoPMhDbCMBjrNFAErWw&sid=01ab&sni=example.com&flow=xtls-rprx-vision#r",
+  hy2: "hy2://secret-pw@swe.example.com:443/?sni=swe.example.com#Sweden",
 };
 const options = {
   plain: {},
@@ -46,7 +47,7 @@ for (const [lname, link] of Object.entries(links)) {
   for (const [oname, opts] of Object.entries(options)) {
     test(`sing-box accepts the config: ${lname} / ${oname}`, { skip: !have && "vendor/sing-box.exe not present" }, (t) => {
       const file = path.join(mkdtempSync(path.join(tmpdir(), "nyx-check-")), "config.json");
-      writeFileSync(file, JSON.stringify(buildSingBoxConfig(parseVlessLink(link), opts)));
+      writeFileSync(file, JSON.stringify(buildSingBoxConfig(parseLink(link), opts)));
       checkConfig(t, file);
     });
   }
@@ -59,7 +60,7 @@ for (const [lname, link] of Object.entries(links)) {
     test(`sing-box accepts the upstream-core config: ${lname} / ${oname}`, { skip: !have && "vendor/sing-box.exe not present" }, (t) => {
       const file = path.join(mkdtempSync(path.join(tmpdir(), "nyx-check-")), "config.json");
       const upstream = { port: 10808, auth: { user: "u", pass: "p" }, serverIps: ["203.0.113.5"], processNames: ["xray.exe"] };
-      writeFileSync(file, JSON.stringify(buildSingBoxConfig(parseVlessLink(link), { ...opts, upstream })));
+      writeFileSync(file, JSON.stringify(buildSingBoxConfig(parseLink(link), { ...opts, upstream })));
       checkConfig(t, file);
     });
   }

@@ -2,10 +2,10 @@
 // builder and helpers as the desktop app, with the few changes Android needs
 // (the OS hands the tunnel to the core, there is no process/interface selection
 // by name).
-import { parseVlessLink } from "../../src/parseLink.js";
+import { parseLink, parseVlessLink, isSupportedLink } from "../../src/parseLink.js";
 import { buildSingBoxConfig, DNS_PROVIDERS } from "../../src/configBuilder.js";
 
-export { parseVlessLink, DNS_PROVIDERS };
+export { parseLink, parseVlessLink, isSupportedLink, DNS_PROVIDERS };
 export { parseSubscription, decodeSubscriptionBody, planSubscriptionSync, linkKey, nameFromLink } from "../../src/subscription.js";
 export { profileCountryCode, hostOf, emojiFlagCode, AVAILABLE_FLAGS } from "../../src/country.js";
 export { GEO_URL, parseGeoCountry, profileCountryWithGeo, createGeoResolver } from "../../src/geoCountry.js";
@@ -16,7 +16,7 @@ export { parseIpInfo, leakVerdict, describeDns, IP_INFO_URL } from "../../src/le
 export { runSpeedtest } from "../../src/speedtest.js";
 
 export function buildMobileConfig(link, opts = {}) {
-  const profile = parseVlessLink(link);
+  const profile = parseLink(link);
   if (opts.serverIp) {
     // connect by address; the name stays as SNI / WebSocket Host
     const name = profile.host;

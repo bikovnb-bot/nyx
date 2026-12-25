@@ -103,6 +103,40 @@ function buildUpstreamBypassRules(upstream) {
   return rules;
 }
 
+function buildProxyOutbound(profile, hostIsName) {
+  if (profile.protocol === "hysteria2") {
+    const bareHost = String(profile.host || "").replace(/^\[|\]$/g, "");
+    const serverName = profile.sni || (!isIP(bareHost) ? bareHost : undefined);
+    return {
+      type: "hysteria2",
+      tag: "proxy",
+      server: profile.host,
+      server_port: profile.port,
+      domain_resolver: hostIsName ? { server: "bootstrap-dns", strategy: "ipv4_only" } : undefined,
+      password: profile.password,
+      up_mbps: profile.upMbps || undefined,
+      down_mbps: profile.downMbps || undefined,
+      obfs: profile.obfs === "salamander" ? { type: "salamander", password: profile.obfsPassword } : undefined,
+      tls: {
+        enabled: true,
+        server_name: serverName,
+        insecure: profile.allowInsecure || undefined,
+      },
+    };
+  }
+  return {
+    type: "vless",
+    tag: "proxy",
+    server: profile.host,
+    server_port: profile.port,
+    domain_resolver: hostIsName ? { server: "bootstrap-dns", strategy: "ipv4_only" } : undefined,
+    uuid: profile.uuid,
+    flow: profile.flow || undefined,
+    transport: buildTransport(profile),
+    tls: buildTls(profile, false),
+  };
+}
+
 export function buildSingBoxConfig(profile, opts = {}) {
   const directRu = !!opts.routing?.directRu && !!opts.rulesDir;
   const blockAds = !!opts.routing?.blockAds && !!opts.rulesDir;
@@ -165,17 +199,11 @@ export function buildSingBoxConfig(profile, opts = {}) {
       },
     ],
     outbounds: [
-      opts.upstream ? buildUpstreamOutbound(opts.upstream) : {
-        type: "vless",
-        tag: "proxy",
-        server: profile.host,
-        server_port: profile.port,
-        domain_resolver: hostIsName ? { server: "bootstrap-dns", strategy: "ipv4_only" } : undefined,
-        uuid: profile.uuid,
-        flow: profile.flow || undefined,
-        transport: buildTransport(profile),
-        tls: buildTls(profile, !!opts.fragment),
-      },
+      opts.upstream ? buildUpstreamOutbound(opts.upstream) : (() => {
+        const out = buildProxyOutbound(profile, hostIsName);
+        if (out.tls && opts.fragment && profile.protocol !== "hysteria2") out.tls.fragment = true;
+        return out;
+      })(),
       // The direct outbound looks names up itself; without this it would use the
       // default resolver (through the tunnel), which defeats sending RU sites
       // directly and can fail outright. IPv4 only: Russian sites often answer

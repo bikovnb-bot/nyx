@@ -10,7 +10,7 @@ import { writeFileSync, mkdtempSync, readFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { connect as netConnect, isIP } from "node:net";
 import http from "node:http";
-import { parseVlessLink } from "../src/parseLink.js";
+import { parseLink, isSupportedLink } from "../src/parseLink.js";
 import { buildSingBoxConfig, CLASH_API_ADDRESS } from "../src/configBuilder.js";
 import { runSingBox, getSingBoxVersionAsync, findSingBoxBinary, findRulesDir } from "../src/singbox.js";
 import { createProfileStore } from "../src/profileStore.js";
@@ -374,7 +374,7 @@ function connect(profile) {
 
   let parsed;
   try {
-    parsed = parseVlessLink(profile.link);
+    parsed = parseLink(profile.link);
   } catch (err) {
     notify("Плохая ссылка профиля", err.message);
     return fail();
@@ -588,7 +588,7 @@ function pingProfile(profile) {
   return new Promise((resolve) => {
     let parsed;
     try {
-      parsed = parseVlessLink(profile.link);
+      parsed = parseLink(profile.link);
     } catch {
       resolve({ ok: false });
       return;
@@ -1136,7 +1136,7 @@ ipcMain.handle("import-profiles", async () => {
     if (!Array.isArray(imported)) throw new Error("Ожидался список профилей");
     let count = 0;
     for (const p of imported) {
-      if (p && typeof p.link === "string" && p.link.startsWith("vless://")) {
+      if (p && typeof p.link === "string" && isSupportedLink(p.link)) {
         profileStore().add({ name: p.name || p.link, link: p.link });
         count++;
       }
@@ -1181,7 +1181,7 @@ ipcMain.handle("import-backup", async () => {
     let count = 0;
     if (Array.isArray(data.profiles)) {
       for (const p of data.profiles) {
-        if (p && typeof p.link === "string" && p.link.startsWith("vless://")) {
+        if (p && typeof p.link === "string" && isSupportedLink(p.link)) {
           profileStore().add({ name: p.name || p.link, link: p.link });
           count++;
         }
@@ -1253,7 +1253,7 @@ ipcMain.handle("check-leaks", async () => {
   let serverHost = null;
   if (active) {
     try {
-      serverHost = parseVlessLink(active.link).host;
+      serverHost = parseLink(active.link).host;
     } catch {}
   }
   const verdict = leakVerdict({ connected, info, serverHost, realIp: knownRealIp });

@@ -146,8 +146,8 @@
     let added = 0, skipped = 0;
     const lines = text.split(/\s+/).filter(Boolean);
     for (const raw of lines) {
-      if (!raw.startsWith("vless://")) { skipped++; continue; }
-      try { core.parseVlessLink(raw); } catch (e) { skipped++; continue; }
+      if (!core.isSupportedLink(raw)) { skipped++; continue; }
+      try { core.parseLink(raw); } catch (e) { skipped++; continue; }
       const key = core.linkKey(raw);
       if (known.has(key)) continue;
       known.add(key);
@@ -181,7 +181,7 @@
     const body = res.body;
     const parsed = core.parseSubscription(body);
     const links = parsed.links;
-    if (!links.length) throw new Error("В подписке нет ссылок vless://");
+    if (!links.length) throw new Error("В подписке нет поддерживаемых ссылок");
     const headerTitle = core.parseProfileTitle(res.header("profile-title"));
     const usage = core.parseUserinfo(res.header("subscription-userinfo"));
     let sub = data.subscriptions.find((s) => s.url === url);
@@ -211,7 +211,8 @@
   // ------------------------------------------------------------------ list
   function typeTag(link) {
     try {
-      const p = core.parseVlessLink(link);
+      const p = core.parseLink(link);
+      if (p.protocol === "hysteria2") return ["HY2", ""];
       return p.security === "reality" ? ["REALITY", "reality"] : p.security === "tls" ? ["TLS", ""] : [p.type.toUpperCase(), ""];
     } catch (e) { return ["?", ""]; }
   }
@@ -738,7 +739,7 @@
     const connected = state === "started";
     const p = currentProfile();
     let serverHost = null;
-    try { serverHost = p ? core.parseVlessLink(p.link).host : null; } catch (e) {}
+    try { serverHost = p ? core.parseLink(p.link).host : null; } catch (e) {}
     let realIp = null;
     try { realIp = localStorage.getItem("nyx.realIp"); } catch (e) {}
     const verdict = core.leakVerdict({ connected, info, serverHost, realIp });

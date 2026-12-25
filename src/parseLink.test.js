@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseVlessLink } from "./parseLink.js";
+import { parseLink, parseVlessLink, isSupportedLink } from "./parseLink.js";
 
 test("parses a basic ws+tls link", () => {
   const p = parseVlessLink(
@@ -59,4 +59,19 @@ test("xhttp (and its old name splithttp) is recognised with its mode", () => {
   assert.equal(a.path, "/x");
   assert.equal(parseVlessLink("vless://uuid@host:443?type=splithttp").type, "xhttp");
   assert.equal(parseVlessLink("vless://uuid@host:443?type=xhttp").xhttpMode, "auto");
+});
+
+test("parses hy2:// and hysteria2:// links via parseLink", () => {
+  assert.equal(isSupportedLink("hy2://pw@swe.example.com:443/#Sweden"), true);
+  assert.equal(isSupportedLink("hysteria2://pw@swe.example.com:443"), true);
+  const p = parseLink("hy2://secret%21@swe.ibalamut.ru:443/?sni=swe.ibalamut.ru&obfs=salamander&obfs-password=opw&insecure=1#%F0%9F%87%B8%F0%9F%87%AA%20Sweden");
+  assert.equal(p.protocol, "hysteria2");
+  assert.equal(p.password, "secret!");
+  assert.equal(p.host, "swe.ibalamut.ru");
+  assert.equal(p.port, 443);
+  assert.equal(p.sni, "swe.ibalamut.ru");
+  assert.equal(p.obfs, "salamander");
+  assert.equal(p.obfsPassword, "opw");
+  assert.equal(p.allowInsecure, true);
+  assert.equal(p.name, "🇸🇪 Sweden");
 });

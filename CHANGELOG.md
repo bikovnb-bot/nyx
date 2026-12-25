@@ -4,6 +4,20 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Windows 0.9.0
+
+- **Обновлён `sing-box` до `1.14.11`:** фиксы буферов `quic-go` (для Hysteria2), регистронезависимый
+  `process_name` на Windows, свежий `uTLS v1.9.0-alpha.1` и исправления безопасности.
+- **Бейдж активного ядра и протокола** под статусом подключения (`Xray · XHTTP`, `Xray · REALITY`, `sing-box · HY2 (QUIC)`).
+- **Hysteria2 port hopping (`mport`):** поддержка диапазонов портов (`server_ports`).
+- Добавлен общий хелпер fallback `HY2 ↔ XHTTP` (`src/fallback.js`).
+
+## Android 0.3.0
+
+- **Бейдж активного ядра и протокола** рядом с названием сервера и таймером.
+- **Hysteria2 port hopping (`mport`):** поддержка диапазонов портов (`server_ports`).
+- Добавлен хелпер fallback `HY2 ↔ XHTTP` и обновлён `nyx-core.js`.
+
 ## Android 0.2.6
 
 - **Добавлено ядро Xray `26.12.22` (`libxray.so`):** полноценная поддержка **`VLESS + XHTTP`** и **`VLESS + Reality`**

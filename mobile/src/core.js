@@ -5,9 +5,16 @@
 import { parseLink, parseVlessLink, isSupportedLink } from "../../src/parseLink.js";
 import { buildSingBoxConfig, DNS_PROVIDERS } from "../../src/configBuilder.js";
 import { buildXrayConfig, chooseCore } from "../../src/xrayConfig.js";
+import qrcode from "qrcode-generator";
 
 export { parseLink, parseVlessLink, isSupportedLink, DNS_PROVIDERS, buildXrayConfig, chooseCore };
 export { findProtocolFallback, describeConnectionBadge } from "../../src/fallback.js";
+export function makeQrSvg(text, cellSize = 6) {
+  const qr = qrcode(0, "M");
+  qr.addData(String(text || ""));
+  qr.make();
+  return qr.createSvgTag({ cellSize, margin: 2, scalable: true });
+}
 export { parseSubscription, decodeSubscriptionBody, planSubscriptionSync, linkKey, nameFromLink } from "../../src/subscription.js";
 export { profileCountryCode, hostOf, emojiFlagCode, AVAILABLE_FLAGS } from "../../src/country.js";
 export { GEO_URL, parseGeoCountry, profileCountryWithGeo, createGeoResolver } from "../../src/geoCountry.js";

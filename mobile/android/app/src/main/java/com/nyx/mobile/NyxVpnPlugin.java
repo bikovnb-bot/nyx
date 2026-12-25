@@ -29,9 +29,13 @@ public class NyxVpnPlugin extends Plugin {
         };
     }
 
+    private java.net.ServerSocket tvServer;
+    private volatile boolean tvServerRunning = false;
+
     @Override
     protected void handleOnDestroy() {
         NyxVpnService.listener = null;
+        closeTvServer();
     }
 
     @PluginMethod
@@ -361,6 +365,169 @@ public class NyxVpnPlugin extends Plugin {
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));
         }
+    }
+
+    /** Returns whether the device is an Android TV / leanback box. */
+    @PluginMethod
+    public void isTv(PluginCall call) {
+        android.app.UiModeManager ui = (android.app.UiModeManager) getContext().getSystemService(android.content.Context.UI_MODE_SERVICE);
+        boolean tv = ui != null && ui.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
+        JSObject res = new JSObject();
+        res.put("isTv", tv);
+        call.resolve(res);
+    }
+
+    private void closeTvServer() {
+        tvServerRunning = false;
+        java.net.ServerSocket s = tvServer;
+        tvServer = null;
+        if (s != null) {
+            try { s.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    private String findLanIp() {
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> ifaces = java.net.NetworkInterface.getNetworkInterfaces();
+            while (ifaces != null && ifaces.hasMoreElements()) {
+                java.net.NetworkInterface iface = ifaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback()) continue;
+                String name = iface.getName() == null ? "" : iface.getName().toLowerCase();
+                if (name.startsWith("tun") || name.startsWith("rmnet") || name.startsWith("ppp")) continue;
+                java.util.Enumeration<java.net.InetAddress> addrs = iface.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    java.net.InetAddress a = addrs.nextElement();
+                    if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()) {
+                        return a.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    /** Starts a one-shot local HTTP form so a phone can send a link/subscription to the TV. */
+    @PluginMethod
+    public void startTvInput(PluginCall call) {
+        closeTvServer();
+        String ip = findLanIp();
+        if (ip == null) {
+            call.reject("Не найден локальный IP-адрес (проверьте Wi-Fi / Ethernet)");
+            return;
+        }
+        try {
+            byte[] rnd = new byte[6];
+            new java.security.SecureRandom().nextBytes(rnd);
+            StringBuilder tok = new StringBuilder();
+            for (byte b : rnd) tok.append(String.format("%02x", b));
+            final String token = tok.toString();
+            final String path = "/" + token;
+            final java.net.ServerSocket server = new java.net.ServerSocket(0, 8, java.net.InetAddress.getByName("0.0.0.0"));
+            tvServer = server;
+            tvServerRunning = true;
+            final int port = server.getLocalPort();
+            final String url = "http://" + ip + ":" + port + path;
+
+            new Thread(() -> {
+                while (tvServerRunning && tvServer == server) {
+                    try (java.net.Socket sock = server.accept()) {
+                        sock.setSoTimeout(5000);
+                        java.io.BufferedInputStream in = new java.io.BufferedInputStream(sock.getInputStream());
+                        java.io.OutputStream out = sock.getOutputStream();
+                        java.io.ByteArrayOutputStream raw = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int headerEnd = -1;
+                        while (raw.size() < 65536) {
+                            int n = in.read(buf);
+                            if (n < 0) break;
+                            raw.write(buf, 0, n);
+                            byte[] cur = raw.toByteArray();
+                            for (int i = 0; i <= cur.length - 4; i++) {
+                                if (cur[i] == '\r' && cur[i + 1] == '\n' && cur[i + 2] == '\r' && cur[i + 3] == '\n') {
+                                    headerEnd = i + 4;
+                                    break;
+                                }
+                            }
+                            if (headerEnd > 0) break;
+                        }
+                        if (headerEnd < 0) continue;
+                        byte[] all = raw.toByteArray();
+                        String head = new String(all, 0, headerEnd, "UTF-8");
+                        String first = head.split("\r\n", 2)[0];
+                        if (!first.contains(" " + path + " ") && !first.contains(" " + path + "?")) {
+                            String r404 = "HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\nConnection: close\r\n\r\nNot Found";
+                            out.write(r404.getBytes("UTF-8"));
+                            continue;
+                        }
+                        if (first.startsWith("POST ")) {
+                            int contentLen = 0;
+                            for (String line : head.split("\r\n")) {
+                                if (line.toLowerCase().startsWith("content-length:")) {
+                                    try { contentLen = Integer.parseInt(line.substring(15).trim()); } catch (Exception ignored) {}
+                                }
+                            }
+                            java.io.ByteArrayOutputStream bodyBuf = new java.io.ByteArrayOutputStream();
+                            int already = all.length - headerEnd;
+                            if (already > 0) bodyBuf.write(all, headerEnd, already);
+                            while (bodyBuf.size() < contentLen && bodyBuf.size() < 65536) {
+                                int n = in.read(buf);
+                                if (n < 0) break;
+                                bodyBuf.write(buf, 0, n);
+                            }
+                            String body = bodyBuf.toString("UTF-8");
+                            String text = "";
+                            for (String kv : body.split("&")) {
+                                if (kv.startsWith("text=")) {
+                                    text = java.net.URLDecoder.decode(kv.substring(5), "UTF-8").trim();
+                                }
+                            }
+                            String okHtml = "<!doctype html><html lang='ru'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                                    + "<body style='background:#0d1117;color:#f0f6fc;font-family:sans-serif;text-align:center;padding:48px 20px'>"
+                                    + "<h2>Готово</h2><p style='color:#8b949e'>Ссылка отправлена на телевизор. Эту вкладку можно закрыть.</p></body></html>";
+                            byte[] okBytes = okHtml.getBytes("UTF-8");
+                            out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + okBytes.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                            out.write(okBytes);
+                            out.flush();
+                            if (!text.isEmpty()) {
+                                JSObject ev = new JSObject();
+                                ev.put("text", text);
+                                notifyListeners("tvInput", ev);
+                                closeTvServer();
+                            }
+                        } else {
+                            String formHtml = "<!doctype html><html lang='ru'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                                    + "<title>Nyx TV</title>"
+                                    + "<body style='background:#0d1117;color:#f0f6fc;font-family:sans-serif;max-width:480px;margin:0 auto;padding:28px 18px'>"
+                                    + "<h2 style='margin:0 0 8px'>Nyx для Android TV</h2>"
+                                    + "<p style='color:#8b949e;margin:0 0 18px'>Вставьте ссылку подписки (https://…) или сервера (vless://, hy2://):</p>"
+                                    + "<form method='POST'>"
+                                    + "<textarea name='text' rows='5' placeholder='https://… или vless://… или hy2://…' style='width:100%;box-sizing:border-box;background:#161b22;color:#f0f6fc;border:1px solid #30363d;border-radius:12px;padding:12px;font-size:15px'></textarea>"
+                                    + "<button type='submit' style='width:100%;margin-top:14px;background:#3b82f6;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600'>Отправить на ТВ</button>"
+                                    + "</form></body></html>";
+                            byte[] htmlBytes = formHtml.getBytes("UTF-8");
+                            out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + htmlBytes.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8"));
+                            out.write(htmlBytes);
+                            out.flush();
+                        }
+                    } catch (Exception ignored) {
+                        if (!tvServerRunning) break;
+                    }
+                }
+            }, "nyx-tv-input").start();
+
+            JSObject res = new JSObject();
+            res.put("url", url);
+            call.resolve(res);
+        } catch (Exception e) {
+            closeTvServer();
+            call.reject("tvInput: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void stopTvInput(PluginCall call) {
+        closeTvServer();
+        call.resolve();
     }
 
     @PluginMethod

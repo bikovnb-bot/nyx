@@ -406,9 +406,117 @@
   function closeSheets() {
     $("backdrop").classList.remove("open");
     document.querySelectorAll(".sheet").forEach((s) => s.classList.remove("open"));
+    if ($("tvQrBox")) $("tvQrBox").hidden = true;
+    if (vpn && vpn.stopTvInput) { try { vpn.stopTvInput(); } catch (e) {} }
   }
   $("backdrop").addEventListener("click", closeSheets);
-  $("addBtn").addEventListener("click", () => { $("addText").value = ""; openSheet("addSheet"); });
+  $("addBtn").addEventListener("click", () => {
+    $("addText").value = "";
+    if ($("tvQrBox")) $("tvQrBox").hidden = true;
+    openSheet("addSheet");
+  });
+
+  if ($("tvQrBtn")) {
+    $("tvQrBtn").addEventListener("click", async () => {
+      if (!vpn || !vpn.startTvInput) { toast("Недоступно в этом режиме", "error"); return; }
+      try {
+        const { url } = await vpn.startTvInput();
+        $("tvQrSvg").innerHTML = core.makeQrSvg(url, 6);
+        $("tvQrUrl").textContent = url;
+        $("tvQrBox").hidden = false;
+      } catch (e) {
+        toast("Не удалось запустить QR-ввод: " + (e && e.message ? e.message : e), "error", 4000);
+      }
+    });
+  }
+
+  if (vpn && vpn.addListener) {
+    try {
+      vpn.addListener("tvInput", (ev) => {
+        if (ev && ev.text) {
+          $("addText").value = ev.text;
+          if ($("tvQrBox")) $("tvQrBox").hidden = true;
+          toast("Ссылка получена с телефона", "success");
+          $("addConfirm").click();
+        }
+      });
+    } catch (e) {}
+  }
+
+  // ---- Android TV detection & D-Pad navigation ----
+  (async () => {
+    let isTv = false;
+    try {
+      if (vpn && vpn.isTv) isTv = !!(await vpn.isTv()).isTv;
+    } catch (e) {}
+    if (!isTv && window.innerWidth >= 900 && window.innerWidth > window.innerHeight && !window.matchMedia("(pointer: coarse)").matches) {
+      isTv = true;
+    }
+    if (isTv) {
+      document.body.classList.add("is-tv");
+      const first = $("power");
+      if (first) first.focus();
+    }
+  })();
+
+  function focusableInActiveScope() {
+    const openSheetEl = document.querySelector(".sheet.open");
+    const openScreen = document.querySelector(".screen.open");
+    const scope = openSheetEl || openScreen || $("app");
+    return Array.from(scope.querySelectorAll('button, [tabindex="0"], input, textarea, select')).filter((el) => {
+      if (el.disabled || el.hidden) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    const k = e.key;
+    const tag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+    const editing = tag === "input" || tag === "textarea";
+
+    if (k === "Escape" || k === "GoBack" || (k === "Backspace" && !editing)) {
+      if (document.querySelector(".sheet.open")) { e.preventDefault(); closeSheets(); return; }
+      const openScreen = document.querySelector(".screen.open");
+      if (openScreen) { e.preventDefault(); openScreen.classList.remove("open"); return; }
+    }
+
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) return;
+    if (editing && (k === "ArrowLeft" || k === "ArrowRight")) return;
+
+    const items = focusableInActiveScope();
+    if (!items.length) return;
+    const cur = document.activeElement;
+    if (!items.includes(cur)) {
+      e.preventDefault();
+      items[0].focus();
+      items[0].scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const cr = cur.getBoundingClientRect();
+    const cx = cr.left + cr.width / 2;
+    const cy = cr.top + cr.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const el of items) {
+      if (el === cur) continue;
+      const r = el.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - cx;
+      const dy = r.top + r.height / 2 - cy;
+      let ok = false, primary = 0, secondary = 0;
+      if (k === "ArrowDown" && dy > 6) { ok = true; primary = dy; secondary = Math.abs(dx); }
+      if (k === "ArrowUp" && dy < -6) { ok = true; primary = -dy; secondary = Math.abs(dx); }
+      if (k === "ArrowRight" && dx > 6) { ok = true; primary = dx; secondary = Math.abs(dy); }
+      if (k === "ArrowLeft" && dx < -6) { ok = true; primary = -dx; secondary = Math.abs(dy); }
+      if (!ok) continue;
+      const score = primary + secondary * 2.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) {
+      e.preventDefault();
+      best.focus();
+      best.scrollIntoView({ block: "nearest" });
+    }
+  });
 
   $("pasteBtn").addEventListener("click", async () => {
     try { $("addText").value = await clipRead(); if (!$("addText").value) toast("Буфер обмена пуст", "error"); }

@@ -62,6 +62,12 @@
   <div class="row">
     <button class="btn" id="pasteBtn">Вставить из буфера</button>
     <button class="btn" id="scanBtn">Сканировать QR</button>
+    <button class="btn" id="tvQrBtn">С телефона (QR)</button>
+  </div>
+  <div id="tvQrBox" class="tv-qr-box" hidden>
+    <div id="tvQrSvg" class="tv-qr-svg"></div>
+    <p class="dim" id="tvQrHint">Отсканируйте камерой телефона и вставьте ссылку</p>
+    <code id="tvQrUrl"></code>
   </div>
   <button class="btn primary wide" id="addConfirm">Добавить</button>
 </div>

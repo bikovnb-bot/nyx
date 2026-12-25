@@ -2537,8 +2537,18 @@
       };
       $("statusTitle").textContent = bigTitleMap[mode];
 
+      const heroDetails = activeProfile ? parseLinkDetails(activeProfile.link) : null;
+      const heroBadge = heroDetails
+        ? (heroDetails.security === "HY2"
+          ? "sing-box · HY2 (QUIC)"
+          : heroDetails.transport === "XHTTP"
+            ? "Xray · XHTTP"
+            : heroDetails.security === "REALITY"
+              ? "Xray · REALITY"
+              : `${heroDetails.transport} · ${heroDetails.security}`)
+        : "Трафик зашифрован";
       const subtitleMap = {
-        connected: activeProfile ? "" : "Трафик зашифрован",
+        connected: heroBadge,
         connecting: "Устанавливаем безопасный туннель...",
         blocked: "Сработал Kill Switch. Сеть изолирована.",
         disconnected: profiles.length ? "Выберите сервер и нажмите VPN" : "Добавьте профиль для начала работы"

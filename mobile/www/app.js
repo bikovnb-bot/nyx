@@ -120,7 +120,15 @@
     if (state === "started") {
       const sec = Math.floor((Date.now() - startedAt) / 1000);
       const t = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
-      text = (p ? p.name + " · " : "") + t;
+      let badge = "";
+      if (p) {
+        try {
+          const parsed = core.parseLink(p.link);
+          const choice = core.chooseCore(parsed, "auto", { xrayAvailable: true });
+          badge = core.describeConnectionBadge(parsed, choice.core) || "";
+        } catch (e) {}
+      }
+      text = (p ? p.name + " · " : "") + (badge ? badge + " · " : "") + t;
     } else if (state === "stopped") {
       text = p ? "Готов подключиться: " + p.name : "Добавьте сервер, чтобы начать";
     }

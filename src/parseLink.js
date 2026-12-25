@@ -34,6 +34,19 @@ export function parseHysteria2Link(link) {
   const sni = params.get("sni") || "";
   const obfs = params.get("obfs") || "";
   const obfsPassword = params.get("obfs-password") || "";
+  const mportRaw = params.get("mport") || "";
+  // sing-box expects server_ports entries like "20000:50000" (colon, not dash)
+  const serverPorts = mportRaw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const range = /^(\d+)-(\d+)$/.exec(part);
+      if (range) return `${range[1]}:${range[2]}`;
+      if (/^\d+$/.test(part)) return `${part}:${part}`;
+      return null;
+    })
+    .filter(Boolean);
   if (obfs && obfs !== "salamander") {
     throw new Error(`Unsupported hy2 obfs: ${obfs}`);
   }
@@ -43,6 +56,7 @@ export function parseHysteria2Link(link) {
     password: decodeURIComponent(auth),
     host,
     port,
+    serverPorts: serverPorts.length ? serverPorts : undefined,
     name: decodeURIComponent(fragment) || host,
     type: "hysteria2",
     security: "tls",

@@ -80,3 +80,8 @@ test("hy2 obfs-password with percent sign is not double-decoded", () => {
   const p = parseLink("hy2://pw@swe.example.com:443/?obfs=salamander&obfs-password=a%25b#S");
   assert.equal(p.obfsPassword, "a%b");
 });
+
+test("hy2 parses mport port-hopping ranges into sing-box server_ports", () => {
+  const p = parseLink("hy2://pw@swe.example.com:443/?mport=20000-30000,40000#S");
+  assert.deepEqual(p.serverPorts, ["20000:30000", "40000:40000"]);
+});

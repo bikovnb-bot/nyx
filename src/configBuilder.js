@@ -107,11 +107,10 @@ function buildProxyOutbound(profile, hostIsName) {
   if (profile.protocol === "hysteria2") {
     const bareHost = String(profile.host || "").replace(/^\[|\]$/g, "");
     const serverName = profile.sni || (!isIP(bareHost) ? bareHost : undefined);
-    return {
+    const outbound = {
       type: "hysteria2",
       tag: "proxy",
       server: profile.host,
-      server_port: profile.port,
       domain_resolver: hostIsName ? { server: "bootstrap-dns", strategy: "ipv4_only" } : undefined,
       password: profile.password,
       up_mbps: profile.upMbps || undefined,
@@ -123,6 +122,9 @@ function buildProxyOutbound(profile, hostIsName) {
         insecure: profile.allowInsecure || undefined,
       },
     };
+    if (profile.serverPorts?.length) outbound.server_ports = profile.serverPorts;
+    else outbound.server_port = profile.port;
+    return outbound;
   }
   return {
     type: "vless",

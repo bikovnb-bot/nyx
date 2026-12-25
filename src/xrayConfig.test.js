@@ -15,7 +15,7 @@ const links = {
   wsTlsNoSni: `vless://${UUID}@cloud.example.com:443?type=ws&security=tls&path=%2Fs#w`,
   grpc: `vless://${UUID}@203.0.113.5:443?type=grpc&security=tls&serviceName=svc&sni=example.com#g`,
   xhttp: `vless://${UUID}@203.0.113.5:443?type=xhttp&security=tls&path=%2Fx&mode=packet-up&sni=example.com#x`,
-  plain: `vless://${UUID}@203.0.113.5:80?type=tcp#p`,
+  plain: `vless://${UUID}@127.0.0.1:80?type=tcp#p`,
 };
 const build = (name, opts = {}) => buildXrayConfig(parseVlessLink(links[name]), { socksPort: 10808, ...opts });
 const proxy = (cfg) => cfg.outbounds.find((o) => o.tag === "proxy");
@@ -25,8 +25,10 @@ test("reality profile: keys, flow and the local SOCKS inbound", () => {
   assert.deepEqual(cfg.inbounds[0].port, 10808);
   assert.equal(cfg.inbounds[0].listen, "127.0.0.1");
   const out = proxy(cfg);
-  assert.equal(out.settings.vnext[0].users[0].flow, "xtls-rprx-vision");
-  assert.equal(out.settings.vnext[0].users[0].encryption, "none");
+  assert.equal(out.settings.flow, "xtls-rprx-vision");
+  assert.equal(out.settings.encryption, "none");
+  assert.equal(out.settings.id, UUID);
+  assert.equal(out.settings.port, 443);
   assert.equal(out.streamSettings.security, "reality");
   const r = out.streamSettings.realitySettings;
   assert.equal(r.publicKey, "mhPpkjhAi2d5SGPiQFkYtBYYCoPMhDbCMBjrNFAErWw");
@@ -37,7 +39,7 @@ test("reality profile: keys, flow and the local SOCKS inbound", () => {
 
 test("ws+tls keeps the server name even when connecting by a resolved address", () => {
   const out = proxy(build("wsTls", { serverIp: "198.51.100.7" }));
-  assert.equal(out.settings.vnext[0].address, "198.51.100.7");
+  assert.equal(out.settings.address, "198.51.100.7");
   assert.equal(out.streamSettings.tlsSettings.serverName, "cloud.example.com");
   assert.equal(out.streamSettings.wsSettings.path, "/s");
   assert.equal(out.streamSettings.wsSettings.host, "cdn.example.com");

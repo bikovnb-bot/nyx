@@ -72,7 +72,7 @@ import { parseVlessLink } from "./parseLink.js";
 
 test("runXray starts the real core, serves its port and cleans the config up", { skip: !findXrayBinary() && "no xray binary (set XRAY_PATH)" }, async () => {
   const port = await freeLoopbackPort();
-  const profile = parseVlessLink("vless://11111111-1111-1111-1111-111111111111@203.0.113.5:443?type=tcp#x");
+  const profile = parseVlessLink("vless://11111111-1111-1111-1111-111111111111@203.0.113.5:443?type=tcp&security=tls#x");
   const dir = mkdtempSync(path.join(tmpdir(), "nyx-run-"));
   const configPath = path.join(dir, "config.json");
   writeFileSync(configPath, JSON.stringify(buildXrayConfig(profile, { socksPort: port, socksAuth: randomSocksAuth() })));

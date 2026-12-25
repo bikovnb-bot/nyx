@@ -80,14 +80,19 @@ function buildStreamSettings(profile, opts) {
 // DNS while the tunnel is being set up (its own lookups would go into the tunnel
 // that waits for it). The name stays as TLS server name.
 export function buildXrayConfig(profile, opts = {}) {
-  const user = { id: profile.uuid, encryption: "none" };
-  if (profile.flow) user.flow = profile.flow;
+  const settings = {
+    address: opts.serverIp || bare(profile.host),
+    port: profile.port,
+    id: profile.uuid,
+    encryption: "none",
+  };
+  if (profile.flow) settings.flow = profile.flow;
 
   const outbounds = [
     {
       tag: "proxy",
       protocol: "vless",
-      settings: { vnext: [{ address: opts.serverIp || bare(profile.host), port: profile.port, users: [user] }] },
+      settings,
       streamSettings: buildStreamSettings(profile, opts),
     },
     { tag: "direct", protocol: "freedom" },

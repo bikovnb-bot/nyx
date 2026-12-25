@@ -4,6 +4,11 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Windows 0.8.5
+
+- **Исправлено подключение Xray 26.12.22 (XHTTP / Reality):** конфиг VLESS outbound переведён с удалённого
+  `settings.vnext` на плоский формат `settings` (`address`, `port`, `id`, `encryption`, `flow`).
+
 ## Windows 0.8.4
 
 - **Поддержка Hysteria2 (`hy2://`, `hysteria2://`):** добавлен парсинг ссылок (включая `sni`, `obfs=salamander`,

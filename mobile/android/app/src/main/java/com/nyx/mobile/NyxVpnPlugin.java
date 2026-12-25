@@ -99,6 +99,34 @@ public class NyxVpnPlugin extends Plugin {
         return out;
     }
 
+    /** Resolves a server hostname to an IPv4 address via the system resolver (before VPN starts). */
+    @PluginMethod
+    public void resolveHost(PluginCall call) {
+        String host = call.getString("host");
+        if (host == null || host.isEmpty()) {
+            call.reject("host is empty");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                java.net.InetAddress[] addrs = java.net.InetAddress.getAllByName(host);
+                for (java.net.InetAddress a : addrs) {
+                    if (a instanceof java.net.Inet4Address) {
+                        JSObject res = new JSObject();
+                        res.put("ip", a.getHostAddress());
+                        call.resolve(res);
+                        return;
+                    }
+                }
+                JSObject res = new JSObject();
+                res.put("ip", addrs.length > 0 ? addrs[0].getHostAddress() : "");
+                call.resolve(res);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        }, "nyx-resolve").start();
+    }
+
     /** Returns an unused loopback TCP port for the optional Xray core. */
     @PluginMethod
     public void freePort(PluginCall call) {

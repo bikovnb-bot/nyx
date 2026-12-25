@@ -66,8 +66,8 @@ export function buildMobileConfig(link, opts = {}) {
   delete tun.interface_name;
   delete tun.exclude_interface;
   delete tun.strict_route;
-  tun.stack = "mixed";
-  tun.mtu = 1500;
+  tun.stack = "gvisor";
+  tun.mtu = 1400;
   config.log = { level: "warn", timestamp: true };
   if (opts.clashPort && config.experimental?.clash_api) {
     config.experimental.clash_api.external_controller = `127.0.0.1:${opts.clashPort}`;

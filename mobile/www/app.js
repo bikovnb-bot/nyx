@@ -382,6 +382,14 @@
     try {
       const host = core.hostOf(link);
       if (!host || /^[\d.]+$/.test(host) || host.includes(":")) return undefined;
+      // 1) Native Android system resolver (works even when DoH to 1.1.1.1/8.8.8.8 is blocked)
+      if (vpn && vpn.resolveHost) {
+        try {
+          const r = await vpn.resolveHost({ host });
+          if (r && r.ip) return r.ip;
+        } catch (e) { /* fall back to DoH */ }
+      }
+      // 2) DoH fallback
       for (const url of ["https://1.1.1.1/dns-query", "https://8.8.8.8/resolve", "https://9.9.9.9:5053/dns-query"]) {
         try {
           const ctl = new AbortController();

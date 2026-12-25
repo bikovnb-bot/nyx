@@ -4,6 +4,12 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Android 0.4.3 (Android + Android TV)
+
+- **Исправлено «подключается, но сайты/YouTube не грузятся» на Android TV:**
+  - Добавлен системный резолвер `resolveHost()` (`InetAddress.getAllByName`) до запуска туннеля — чтобы имя сервера всегда находилось, даже если DoH (`1.1.1.1` / `8.8.8.8`) недоступен в сети.
+  - TUN переведён на `stack: "gvisor"` и `mtu: 1400` для стабильной работы **Hysteria2 (QUIC/UDP)** и YouTube на Android TV (включая 32-битный `armeabi-v7a`).
+
 ## Android 0.4.2 (Android + Android TV)
 
 - **Исправлена ошибка «Порт занят другой программой» на Android TV (Xiaomi Mi Box S 3rd Gen):**

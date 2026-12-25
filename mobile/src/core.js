@@ -69,5 +69,8 @@ export function buildMobileConfig(link, opts = {}) {
   tun.stack = "mixed";
   tun.mtu = 1500;
   config.log = { level: "warn", timestamp: true };
+  if (opts.clashPort && config.experimental?.clash_api) {
+    config.experimental.clash_api.external_controller = `127.0.0.1:${opts.clashPort}`;
+  }
   return { config, xrayConfig, profile, core: choice.core };
 }

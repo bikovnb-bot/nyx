@@ -356,7 +356,12 @@
         const pass = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
         xray = { port, auth: { user: "nyx", pass } };
       }
-      const { config, xrayConfig } = core.buildMobileConfig(profile.link, { dns: s.dns, routing: s.routing, fragment: s.fragment, rulesDir, serverIp, xray });
+      let clashPort = 9095;
+      if (vpn.freePort) {
+        try { clashPort = (await vpn.freePort()).port || 9095; } catch (e) {}
+      }
+      activeClashPort = clashPort;
+      const { config, xrayConfig } = core.buildMobileConfig(profile.link, { dns: s.dns, routing: s.routing, fragment: s.fragment, rulesDir, serverIp, xray, clashPort });
       renderState("starting");
       await vpn.start({
         config: JSON.stringify(config),
@@ -780,7 +785,8 @@
   // ------------------------------------------------------------------ traffic and statistics
   // The core exposes its counters on a loopback HTTP port (Clash API); the totals
   // are polled once a second and turned into a speed, per-day and per-server sums.
-  const CLASH = "http://127.0.0.1:9095/connections";
+  let activeClashPort = 9095;
+  const clashUrl = () => `http://127.0.0.1:${activeClashPort}/connections`;
   let lastTotals = null;
   let pollTimer = null;
   let sessionBytes = 0;
@@ -795,7 +801,7 @@
 
   async function pollTraffic() {
     try {
-      const r = await fetch(CLASH);
+      const r = await fetch(clashUrl());
       const j = await r.json();
       const down = j.downloadTotal || 0, up = j.uploadTotal || 0;
       if (lastTotals) {

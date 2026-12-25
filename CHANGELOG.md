@@ -4,6 +4,11 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Android 0.4.2 (Android + Android TV)
+
+- **Исправлена ошибка «Порт занят другой программой» на Android TV (Xiaomi Mi Box S 3rd Gen):**
+  порт локального API (`clash_api`, раньше фиксированный `9095`) теперь выбирается автоматически из свободных портов.
+
 ## Android 0.4.1 (Android + Android TV)
 
 - **Исправлена совместимость с Android TV (Xiaomi Mi Box S 3rd Gen / MDZ-32-AA):**

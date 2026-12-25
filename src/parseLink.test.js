@@ -75,3 +75,8 @@ test("parses hy2:// and hysteria2:// links via parseLink", () => {
   assert.equal(p.allowInsecure, true);
   assert.equal(p.name, "🇸🇪 Sweden");
 });
+
+test("hy2 obfs-password with percent sign is not double-decoded", () => {
+  const p = parseLink("hy2://pw@swe.example.com:443/?obfs=salamander&obfs-password=a%25b#S");
+  assert.equal(p.obfsPassword, "a%b");
+});

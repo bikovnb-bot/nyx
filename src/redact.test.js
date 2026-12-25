@@ -10,7 +10,19 @@ test("masks the UUID credential but keeps the rest of the link readable", () => 
   assert.ok(redacted.includes("@5.145.176.51:443?security=tls#Test"));
 });
 
-test("passes through anything that isn't a vless link unchanged", () => {
+test("passes through anything that isn't a supported link unchanged", () => {
   assert.equal(redactVlessLink("not a link"), "not a link");
   assert.equal(redactVlessLink(""), "");
+});
+
+test("masks hy2:// and hysteria2:// passwords and obfs-password", () => {
+  const link = "hy2://supersecretpw@swe.example.com:443/?sni=swe.example.com&obfs=salamander&obfs-password=myobfspw#Sweden";
+  const redacted = redactVlessLink(link);
+  assert.ok(!redacted.includes("supersecretpw"));
+  assert.ok(!redacted.includes("myobfspw"));
+  assert.ok(redacted.startsWith("hy2://supe…redacted@swe.example.com:443/"));
+  assert.ok(redacted.includes("obfs-password=…redacted#Sweden"));
+
+  const link2 = "hysteria2://abcd123456@swe.example.com:443#S";
+  assert.equal(redactVlessLink(link2), "hysteria2://abcd…redacted@swe.example.com:443#S");
 });

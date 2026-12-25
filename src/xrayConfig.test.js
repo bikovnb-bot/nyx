@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseVlessLink } from "./parseLink.js";
+import { parseLink, parseVlessLink } from "./parseLink.js";
 import { buildXrayConfig, chooseCore, normalizeCore } from "./xrayConfig.js";
 
 const UUID = "11111111-1111-1111-1111-111111111111";
@@ -90,6 +90,10 @@ test("core choice: a manual choice wins, except where a core cannot do the job",
   assert.equal(chooseCore(p("reality"), "singbox").core, "singbox");
   assert.equal(chooseCore(p("wsTls"), "xray").core, "xray");
   assert.deepEqual(chooseCore(p("xhttp"), "singbox"), { core: "xray", note: "xhttp-needs-xray" });
+  const hy2 = parseLink("hy2://pw@swe.example.com:443/#Sweden");
+  assert.deepEqual(chooseCore(hy2, "auto"), { core: "singbox", note: null });
+  assert.deepEqual(chooseCore(hy2, "xray"), { core: "singbox", note: "hy2-needs-singbox" });
+  assert.deepEqual(chooseCore(hy2, "singbox"), { core: "singbox", note: null });
 });
 
 test("core choice: without the Xray binary Nyx falls back, or refuses XHTTP", () => {

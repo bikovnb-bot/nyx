@@ -17,6 +17,9 @@ test("the + dialog tells a subscription from servers", () => {
   const many = detectAddInput("vless://u@h:1#a\nvless://u@h:2#b\r\nvless://u@h:3#c");
   assert.equal(many.kind, "servers");
   assert.equal(many.links.length, 3);
+  const hy2 = detectAddInput("hy2://pw@h:443#a\nhysteria2://pw@h2:443#b");
+  assert.equal(hy2.kind, "servers");
+  assert.equal(hy2.links.length, 2);
 });
 
 test("the + dialog rejects what is neither", () => {

@@ -301,7 +301,7 @@
   // Picks the server with the shortest TCP connect time (measured outside the tunnel).
   async function bestProfile() {
     const targets = data.profiles.map((p) => {
-      try { const x = core.parseVlessLink(p.link); return { id: p.id, host: x.host, port: x.port }; } catch (e) { return null; }
+      try { const x = core.parseLink(p.link); return { id: p.id, host: x.host, port: x.port }; } catch (e) { return null; }
     }).filter(Boolean);
     if (targets.length < 2) return null;
     const res = (await vpn.pingServers({ targets })).results.filter((r) => r.ms != null).sort((a, b) => a.ms - b.ms);
@@ -403,7 +403,7 @@
         toast("Подписка добавлена: " + n + " серверов", "success", 3200);
       } else {
         const { added, skipped } = addLinks(text);
-        if (!added) { toast(skipped ? "Это не ссылка vless://" : "Эти серверы уже добавлены", "error"); return; }
+        if (!added) { toast(skipped ? "Это не ссылка vless:// или hy2://" : "Эти серверы уже добавлены", "error"); return; }
         save();
         toast("Добавлено серверов: " + added, "success");
       }

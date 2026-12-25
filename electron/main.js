@@ -392,6 +392,7 @@ function connect(profile) {
     return fail();
   }
   if (choice.note === "xhttp-needs-xray") notify("Используется Xray", "XHTTP работает только через ядро Xray, выбор sing-box пропущен.");
+  if (choice.note === "hy2-needs-singbox") notify("Используется sing-box", "Hysteria2 работает только через ядро sing-box, выбор Xray пропущен.");
   if (choice.note === "xray-missing") notify("Xray не найден", "Подключаюсь через sing-box.");
   log("core:", choice.core, "| setting:", settings.core || "auto");
 

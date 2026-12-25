@@ -1838,7 +1838,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </div>
           <!-- [+] Button directly next to search where users expect to add items -->
-          <button class="btn-add-profile-inline" id="addProfileBtn" title="Добавить профиль (vless://)">
+          <button class="btn-add-profile-inline" id="addProfileBtn" title="Добавить профиль (vless://, hy2://)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             <span>Добавить</span>
           </button>
@@ -2158,8 +2158,8 @@
         <input type="text" class="modal-input" id="profileNameInput" placeholder="Домашний" />
       </div>
       <div class="modal-field">
-        <label id="profileLinkLabel">Ссылка: сервер (vless://) или подписка (https://)</label>
-        <input type="text" class="modal-input" id="profileLinkInput" placeholder="vless://… или https://… ссылка на подписку" spellcheck="false" />
+        <label id="profileLinkLabel">Ссылка: сервер (vless://, hy2://) или подписка (https://)</label>
+        <input type="text" class="modal-input" id="profileLinkInput" placeholder="vless://, hy2://… или https://… ссылка на подписку" spellcheck="false" />
       </div>
       <div class="kind-hint" id="profileKindHint"></div>
       <div class="modal-btns">
@@ -2862,7 +2862,7 @@
         name.placeholder = "Домашний";
         $("profileModalSave").textContent = "Сохранить";
       } else {
-        $("profileKindHint").textContent = $("profileLinkInput").value.trim() ? "Нужна ссылка vless:// или адрес подписки https://" : "";
+        $("profileKindHint").textContent = $("profileLinkInput").value.trim() ? "Нужна ссылка vless://, hy2:// или адрес подписки https://" : "";
         name.placeholder = "Название";
         $("profileModalSave").textContent = "Сохранить";
       }
@@ -2912,7 +2912,7 @@
       }
       const found = detectAddInput(raw);
       if (found.kind === "unknown") {
-        toast("Вставьте ссылку vless:// или адрес подписки https://", "error");
+        toast("Вставьте ссылку vless://, hy2:// или адрес подписки https://", "error");
         return;
       }
       if (found.kind === "subscription") {

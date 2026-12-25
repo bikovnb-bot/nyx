@@ -50,7 +50,7 @@ export function parseHysteria2Link(link) {
     fingerprint: "",
     allowInsecure: params.get("insecure") === "1" || params.get("allowInsecure") === "1",
     obfs,
-    obfsPassword: obfsPassword ? decodeURIComponent(obfsPassword) : "",
+    obfsPassword,
     upMbps: Number(params.get("upmbps")) || 0,
     downMbps: Number(params.get("downmbps")) || 0,
   };

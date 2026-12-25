@@ -64,3 +64,8 @@ test("the .ru of a domain is not a country: a profile named after its host stays
   assert.equal(profileCountryCode({ name: "cloud.example.ru", link }), null);
   assert.equal(profileCountryCode({ name: "Russia", link }), "ru");
 });
+
+test("hostOf strips trailing slash before port stripping for hy2:// links", () => {
+  assert.equal(hostOf("hy2://pw@swe.ibalamut.ru:443/?sni=swe.ibalamut.ru#Sweden"), "swe.ibalamut.ru");
+  assert.equal(hostOf("hy2://pw@sub.ibalamut.ru:443/#UK"), "sub.ibalamut.ru");
+});

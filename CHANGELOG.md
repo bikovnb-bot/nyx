@@ -4,6 +4,13 @@
 (`android-vX.Y.Z`) собираются вручную скриптом `mobile/scripts/release-android.mjs`
 (нужны подписывающий ключ и инструменты сборки, см. `mobile/README.md`).
 
+## Android 0.4.4 (Android + Android TV)
+
+- **Исправлена работа Hysteria2 (`hy2://`) на телефоне и Android TV:**
+  в `hostOf()` не обрезался завершающий `/` после порта (`swe.ibalamut.ru:443/`), из-за чего
+  `resolveServerIp()` пропускал резолв домена и `sing-box` попадал в DNS-петлю.
+  Теперь `hy2://` серверы резолвятся до запуска туннеля и подключаются мгновенно.
+
 ## Android 0.4.3 (Android + Android TV)
 
 - **Исправлено «подключается, но сайты/YouTube не грузятся» на Android TV:**

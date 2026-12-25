@@ -69,7 +69,7 @@ export function fragmentOf(link) {
 
 export function hostOf(link) {
   const afterAt = link.split("@")[1] || "";
-  const hostPort = afterAt.split(/[?#]/)[0];
+  const hostPort = afterAt.split(/[?#]/)[0].replace(/\/+$/, "");
   return hostPort.replace(/:\d+$/, "");
 }
 

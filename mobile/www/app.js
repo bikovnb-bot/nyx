@@ -380,7 +380,9 @@
   // sing-box it would have to go through the tunnel it is about to set up.
   async function resolveServerIp(link) {
     try {
-      const host = core.hostOf(link);
+      let host;
+      try { host = core.parseLink(link).host; } catch (e) { host = core.hostOf(link); }
+      host = String(host || "").replace(/^\[|\]$/g, "");
       if (!host || /^[\d.]+$/.test(host) || host.includes(":")) return undefined;
       // 1) Native Android system resolver (works even when DoH to 1.1.1.1/8.8.8.8 is blocked)
       if (vpn && vpn.resolveHost) {
